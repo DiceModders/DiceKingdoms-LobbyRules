@@ -33,10 +33,16 @@ internal static class GameValues
     internal static bool Editable => _rule.Editable;
     internal static int Count => Values.Count;
 
+    /// <summary>The host's switches for the changed unit values and for the changed building and technology values (on by default).</summary>
+    internal static LobbyRule<bool> UnitsSwitch => _units.Rule;
+    internal static LobbyRule<bool> BuildingsSwitch => _balance.Rule;
+
     internal static void Install()
     {
         _units = Core.Units.Register("lobbyrules.units", "Edited unit values", 0, "The unit values the host set in the Game values window.");
         _balance = Core.Balance.Register("lobbyrules.balance", "Edited building values", 0, "The building and technology values the host set in the Game values window.");
+        _units.Rule.InOwnWindow();     // their ticks are in the Game values window, not in the lobby's list
+        _balance.Rule.InOwnWindow();
         _rule = Core.Lobby.Rules.Text("lobbyrules.values", "Game values", "", null, () => false);
         _rule.Changed += _ => Load();
         Load();

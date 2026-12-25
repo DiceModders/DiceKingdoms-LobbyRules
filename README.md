@@ -4,7 +4,7 @@ Gameplay rules and game values the host sets in the lobby, for **Dice Kingdoms**
 
 ## What it does
 
-The host sets the rules in **Settings > Lobby > Rules** before the match; everybody else sees them read-only. They change the simulation, so they are only used when **every** player has this mod in the same version. Otherwise the match is played with the game's own values for everybody, and ModCore warns in the lobby first.
+The host sets the rules in the lobby's settings box (**Mods > World**: *Islands* and *Game values*) before the match; everybody else sees them read-only. They change the simulation, so they are only used when **every** player has this mod in the same version. Otherwise the match is played with the game's own values for everybody, and ModCore warns in the lobby first.
 
 | Rule | Effect |
 |---|---|
@@ -15,13 +15,13 @@ The island rules are fixed when the islands start to spawn (a little before the 
 
 ### Game values window
 
-**Settings > Lobby > Lobby Rules > Game values** opens a window where the host changes the game's numbers before the match:
+**Game values > Open** opens a window where the host changes the game's numbers before the match:
 
 * **Units**: one section per civilization (and *Every civilization*): attack period and delay, aggro distance, range, parry, arrow block and miss chance (in %) of every unit type.
 * **Buildings**: health, tower range and period, and the cost of every building.
 * **Technologies**: the cost of every technology.
 
-Click a name to open its section. **-** / **+** change a value, **Game** puts it back, **Reset all** clears every change; a changed value shows the value it replaced. Everybody else sees the host's values read-only. Only the changed values are sent, in one lobby value, so every player gets exactly the host's numbers; they are used only when every player has this mod (ModCore's unit stats and balance, with their own switches *Edited unit values* / *Edited building values* in the lobby rules).
+Click a name to open its section. **-** / **+** change a value, **Game** puts it back, **Reset all** clears every change; a changed value shows the value it replaced. Everybody else sees the host's values read-only. Only the changed values are sent, in one lobby value, so every player gets exactly the host's numbers; they are used only when every player has this mod (ModCore's unit stats and balance). The two ticks at the top of the window, *Edited unit values* and *Edited building values*, switch the changes off without losing them.
 
 The whole mod can be switched off in the mod list.
 
@@ -37,7 +37,7 @@ The whole mod can be switched off in the mod list.
 ## Requirements
 
 * Dice Kingdoms with **BepInEx 6 IL2CPP (x64)**: see the wiki's [Mods Installation](https://dicemodders.github.io/DiceKingdoms-Modding-Wiki/guides/mod-installation/) guide. Start the game once so BepInEx creates its folders.
-* The DiceModders libraries in `BepInEx\plugins`: [ModCore](https://github.com/DiceModders/DiceKingdoms-ModCore) (`DiceModders.ModCore.dll`), and [UiKit](https://github.com/DiceModders/UiKit) with [ModBridge](https://github.com/DiceModders/DiceKingdoms-ModBridge) for the rows the host edits the rules with. This mod does not contain copies of them.
+* The DiceModders libraries in `BepInEx\plugins`: [ModCore](https://github.com/DiceModders/DiceKingdoms-ModCore) (`DiceModders.ModCore.dll`), and [UiKit](https://github.com/DiceModders/UiKit) 1.2.0 or newer with [ModBridge](https://github.com/DiceModders/DiceKingdoms-ModBridge) for the rows the host edits the rules with. This mod does not contain copies of them.
 
 ## Install (players)
 

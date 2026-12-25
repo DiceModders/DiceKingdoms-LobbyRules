@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using DiceModders.ModCore;
 using DiceModders.UiKit;
 using DiceModders.UiKit.Custom;
 using DiceModders.UiKit.Native;
@@ -14,9 +15,10 @@ using GameTechnologyName = DiceKingdoms.Game.TechnologyName;
 using GameUnitType = DiceKingdoms.Game.Unit.Type;
 
 /// <summary>
-/// The Game values window (Settings > Lobby > Lobby Rules > Game values). Tabs: Units (one section per civilization, plus "Every civilization"),
+/// The Game values window (Settings > Lobby > Game values). Tabs: Units (one section per civilization, plus "Every civilization"),
 /// Buildings and Technologies. A section opens when its name is clicked (one at a time, so the list stays short). The host changes values with
-/// - / +; "Game" puts a value back. Everybody else sees the host's values. The window redraws its numbers when <see cref="GameValues.Changed"/> fires.
+/// - / +; "Game" puts a value back. Two ticks switch the changed unit values and the changed building and technology values off without losing them.
+/// Everybody else sees the host's values. The window redraws its numbers when <see cref="GameValues.Changed"/> or one of the ticks changes.
 /// </summary>
 internal static class ValuesWindow
 {
@@ -29,7 +31,8 @@ internal static class ValuesWindow
     private static UiWindow _win;
     private static UiScroll _scroll;
     private static UiText _status;
-    private static readonly List<UiButton> Tabs = new();
+    private static UiTabs _tabs;
+    private static UiToggle _unitsOn, _buildingsOn;
     private static readonly List<Action> Refreshers = new();
     private static readonly List<UiButton> EditButtons = new();
     private static int _tab;
@@ -39,6 +42,8 @@ internal static class ValuesWindow
     {
         _ui = ui;
         GameValues.Changed += Refresh;
+        GameValues.UnitsSwitch.Changed += _ => Refresh();
+        GameValues.BuildingsSwitch.Changed += _ => Refresh();
         Core.Lobby.Changed += Refresh;   // the host can change, a match can start: who may edit changes with it
         Tx.Block(ui, () => new SettingsBlockSpec
         {
@@ -46,7 +51,7 @@ internal static class ValuesWindow
             Page = SettingsPage.Lobby,
             Title = Tx.T("values.block"),
             Order = 30,
-            Build = block => block.AddButton(Tx.T("values.title"), Tx.T("common.open"), Toggle),
+            Build = block => block.AddButton(Tx.T("values.title"), Tx.T("common.open"), Toggle)?.SetTooltip(Tx.T("values.tip")),
         });
     }
 
@@ -57,31 +62,36 @@ internal static class ValuesWindow
         _win = _ui?.Custom.Window(w =>
         {
             w.Title(Tx.T("values.title")).Size(760f, 800f).Position(80f, 40f).Draggable().Closable().Fullscreenable().FullscreenButton();
-            w.OnClose(() => { _win = null; _scroll = null; _status = null; Tabs.Clear(); Refreshers.Clear(); EditButtons.Clear(); });
+            w.OnClose(() => { _win = null; _scroll = null; _status = null; _tabs = null; _unitsOn = _buildingsOn = null; Refreshers.Clear(); EditButtons.Clear(); });
             w.Body.Spacing(6f);
+            // the game's own tab titles (UiKit 1.2), the reset button on its own row below
+            _tabs = w.Body.Tabs(TabNames, _tab, tab => { _tab = tab; _open = null; Rebuild(); });
             w.Body.Row(r =>
             {
-                for (int i = 0; i < TabNames.Length; i++)
-                {
-                    int tab = i;
-                    var b = r.Button(TabNames[i], () => { _tab = tab; _open = null; Rebuild(); })?.FillWidth();
-                    if (b != null) Tabs.Add(b);
-                }
-                var reset = r.Button(Tx.T("values.resetAll"), () => GameValues.ResetAll())?.FillWidth();
+                _unitsOn = Switch(r, GameValues.UnitsSwitch);
+                _buildingsOn = Switch(r, GameValues.BuildingsSwitch);
+            })?.Height(32f);
+            w.Body.Row(r =>
+            {
+                _status = r.Text("")?.FillWidth();
+                var reset = r.Button(Tx.T("values.resetAll"), () => GameValues.ResetAll())?.FixedW(200f);
                 if (reset != null) EditButtons.Add(reset);
             })?.Height(36f);
-            _status = w.Body.Text("");
             _scroll = w.Body.Scroll(_ => { })?.FillWidth().FillHeight();
         });
         Rebuild();
     }
+
+    /// <summary>One of the two on/off ticks, with its description as a tooltip.</summary>
+    private static UiToggle Switch(UiContainer c, LobbyRule<bool> rule) =>
+        c.Toggle(rule.Title, rule.Live, v => { rule.TrySet(v); Refresh(); })?.Tooltip(rule.Description);   // snaps back when refused
 
     // ---- building the open tab -------------------------------------------------------------------------------------------------------
 
     private static void Rebuild()
     {
         if (_win == null || _scroll == null) return;
-        for (int i = 0; i < Tabs.Count; i++) Tabs[i].Selected(i == _tab);
+        _tabs?.Select(_tab);
         var reset = EditButtons.Count > 0 ? EditButtons[0] : null;
         EditButtons.Clear();
         if (reset != null) EditButtons.Add(reset);
@@ -219,6 +229,8 @@ internal static class ValuesWindow
         foreach (var r in Refreshers) r();
         bool edit = GameValues.Editable;
         foreach (var b in EditButtons) b?.Interactable(edit);
+        _unitsOn?.Set(GameValues.UnitsSwitch.Live).Interactable(edit);
+        _buildingsOn?.Set(GameValues.BuildingsSwitch.Live).Interactable(edit);
         Status((edit ? Tx.T("values.host") : Tx.T("values.readonly")) + " " +
                (GameValues.Count == 0 ? Tx.T("values.none") : Tx.T("values.changed", GameValues.Count)) +
                " " + Tx.T("values.onlyAll"));
